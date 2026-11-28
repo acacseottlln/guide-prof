@@ -90,8 +90,11 @@ h3 {
 h4 { margin: 3mm 0 1mm; font-size: 9.4pt; font-weight: 600; break-after: avoid; }
 
 p.contact, li.contact {
-  margin: 1.5mm 0 3mm 20mm;
-  text-align: left;
+  /* pas de grand retrait : la ligne reste alignée sur le texte ;
+     si elle passe à la ligne, la suite s'aligne après « » » */
+  margin: 1.5mm 0 3mm 0;
+  padding-left: 3mm; text-indent: -3mm;
+  text-align: left; hyphens: manual;
   font-weight: 600; font-style: italic;
   color: #3f3c9a;
 }
@@ -108,6 +111,9 @@ ul > li::before { content: "− "; }
 ol { padding-left: 5mm; }
 li { margin-bottom: .6mm; }
 li p { margin: 0; }
+/* Listes : alignées à gauche, sans justification ni césure */
+li, li p, td, td p { text-align: left; hyphens: manual; }
+p.contact + p.contact { margin-top: -1.5mm; }   /* contacts successifs groupés */
 
 .notice { margin: 3mm 0; padding: 2mm 3mm; border-left: 1.2mm solid var(--jaune); background: #fffbd6; }
 .notice-warning { border-color: var(--magenta); background: #fde6f1; }
