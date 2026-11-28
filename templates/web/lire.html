@@ -56,6 +56,17 @@
   }
   .btn.secondary { background: transparent; color: var(--magenta); border: 2px solid var(--magenta); padding: 6px 12px; }
   .menu-btn { display: none; }
+  details.livret { position: relative; }
+  details.livret summary { list-style: none; cursor: pointer; }
+  details.livret summary::-webkit-details-marker { display: none; }
+  .livret-panel {
+    position: absolute; right: 0; top: calc(100% + 8px); width: 290px; z-index: 20;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.15); font-size: 15px; line-height: 1.45;
+  }
+  .livret-panel p { margin: 6px 0; color: var(--muted); }
+  .livret-panel ol { margin: 6px 0 12px; padding-left: 18px; }
+  .livret-panel li { margin-bottom: 3px; }
 
   /* ---------- mise en page ---------- */
   .layout { display: grid; grid-template-columns: 290px minmax(0, 1fr); max-width: 1220px; margin: 0 auto; }
@@ -180,7 +191,7 @@
   <button class="menu-btn" type="button" aria-label="Sommaire" aria-expanded="false" aria-controls="toc">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
   </button>
-  <a class="brand" href="/lire">
+  <a class="brand" href="/">
     <img src="/static/logo.png" alt="Académie">
     <span><b>Guide du professeur</b><small>{{ cfg.version | replace("Version ", "") }} · mis à jour le {{ updated }}</small></span>
   </a>
@@ -194,9 +205,22 @@
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
       <span class="label">PDF</span>
     </a>
-    <a class="btn secondary" href="/" title="Livret à imprimer et autres options"><span class="label">Imprimer</span>
-      <svg class="icon-only" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
-    </a>
+    <details class="livret">
+      <summary class="btn secondary" title="Version livret A4 à imprimer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
+        <span class="label">Livret</span>
+      </summary>
+      <div class="livret-panel">
+        <b>Livret A4 à imprimer</b>
+        <p>Pages A5 placées deux par deux sur des feuilles A4{% if meta.sheets %} ({{ meta.sheets }} feuilles){% endif %}.</p>
+        <ol>
+          <li>Recto verso, <strong>retournement sur le bord court</strong></li>
+          <li>Taille réelle (<strong>100 %</strong>)</li>
+          <li>Plier la pile en deux, agrafer au milieu</li>
+        </ol>
+        <a class="btn" href="/livret.pdf" download="{{ livret_name }}">Télécharger le livret</a>
+      </div>
+    </details>
   </div>
 </header>
 
@@ -243,6 +267,11 @@
     const w = document.createElement("div"); w.className = "table-wrap";
     t.replaceWith(w); w.appendChild(t);
   });
+
+  // panneau livret : fermeture au clic extérieur ou Échap
+  const livret = document.querySelector("details.livret");
+  document.addEventListener("click", e => { if (livret.open && !livret.contains(e.target)) livret.open = false; });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") livret.open = false; });
 
   // menu mobile
   const btn = document.querySelector(".menu-btn");

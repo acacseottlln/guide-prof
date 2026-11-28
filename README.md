@@ -24,7 +24,7 @@ Cache : volume nommé `guide-data` (régénérable, pas de sauvegarde).
 
 | URL | Rôle |
 |---|---|
-| `/` | page de téléchargement |
+| `/` | lecture en ligne (sommaire, recherche, prochaines dates) + téléchargements PDF / livret |
 | `/guide-du-professeur.pdf` | téléchargement (nom : `Guide-du-professeur-<version>.pdf`) |
 | `/apercu.pdf` | ouverture dans le navigateur |
 | `/livret.pdf` | livret A4 pour impression (pages A5 imposées 2 par face, piqûre à cheval) |
@@ -104,7 +104,7 @@ DIN 2014 dans `fonts/` (licence avec droit d'intégration PDF) puis reconstruire
 - `app.py` — page web (Flask + gunicorn), cache et régénération
 - `generate.py` — Outline → Markdown → HTML → PDF (WeasyPrint)
 - `templates/guide.html.j2`, `templates/style.css` — mise en page A5
-- `templates/web/index.html` — page de téléchargement
+- `templates/web/lire.html` — page centrale : lecture en ligne, téléchargement PDF et livret
 - `exemple/` — contenu fictif pour tester sans Outline (`./generer.sh exemple`)
 - `contenu/`, `archives/` — **non versionnés** (données personnelles du personnel) :
   copie locale Markdown du guide, utilisée par `sync_outline.py`. La source de vérité est Outline.

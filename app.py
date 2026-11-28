@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from flask import Flask, abort, render_template, request, send_file, send_from_directory
+from flask import Flask, abort, redirect, render_template, request, send_file, send_from_directory
 
 import generate
 
@@ -132,20 +132,6 @@ def filename() -> str:
     return f"Guide-du-professeur-{safe}.pdf" if safe else "Guide-du-professeur.pdf"
 
 
-@app.get("/")
-def index():
-    cfg = generate.load_config()
-    try:
-        meta = ensure_pdf()
-        error = None
-    except Exception:
-        meta, error = read_meta(), "Le guide n'a pas pu être généré. Réessayez dans quelques minutes."
-    return render_template("index.html", cfg=cfg, meta=meta, error=error,
-                           updated=fr_date(meta.get("outline")),
-                           size_kb=round(meta.get("size", 0) / 1024),
-                           filename=filename())
-
-
 @app.get("/guide-du-professeur.pdf")
 def download():
     try:
@@ -197,12 +183,23 @@ def fr_span(d1: dt.date, d2: dt.date) -> str:
 
 
 @app.get("/lire")
+@app.get("/telecharger")
+def old_urls():
+    """Anciennes adresses → page centrale."""
+    qs = request.query_string.decode()
+    return redirect("/" + (f"?{qs}" if qs else ""), code=301)
+
+
+@app.get("/")
 def read_online():
     cfg = generate.load_config()
     try:
         meta = ensure_pdf()
     except Exception:
-        abort(503)
+        meta = read_meta()
+        if not WEB.exists():
+            return ("Le guide n'a pas pu être généré. Réessayez dans quelques minutes.",
+                    503, {"Content-Type": "text/plain; charset=utf-8"})
     web = json.loads(WEB.read_text(encoding="utf-8"))
     for ch in web["chapters"]:
         ch["html"] = web_links(ch["html"])
@@ -212,7 +209,8 @@ def read_online():
         today = dt.datetime.now(TZ).date()
     return render_template("lire.html", cfg=cfg, meta=meta, chapters=web["chapters"],
                            upcoming=upcoming(web["events"], today),
-                           updated=fr_date(meta.get("outline")), filename=filename())
+                           updated=fr_date(meta.get("outline")), filename=filename(),
+                           livret_name=filename().replace(".pdf", "-livret-A4.pdf"))
 
 
 @app.get("/livret.pdf")
