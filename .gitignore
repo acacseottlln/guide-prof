@@ -1,0 +1,8 @@
+.env
+out/
+fonts/*
+!fonts/README.md
+data/
+.DS_Store
+contenu/
+archives/

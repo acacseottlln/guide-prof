@@ -1,0 +1,6 @@
+.env
+.git
+out/
+data/
+archives/
+.DS_Store

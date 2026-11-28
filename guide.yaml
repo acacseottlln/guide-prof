@@ -1,0 +1,17 @@
+# Paramètres de la couverture et du document
+titre: Guide du professeur
+titre_lignes: [Guide, du, professeur]
+version: "Version 2025/2026 - 3"
+pied_couverture: |
+  Dernière version disponible en PDF sur :
+  https://extranet.acarts.be
+auteur: Académie Acarts
+# 4e de couverture (toujours sur une page paire, en fin de document)
+quatrieme: |
+  Académie intercommunale de Court-Saint-Étienne & Ottignies-LLN
+  Rue des Écoles, 32 - 1490 Court-Saint-Étienne
+  010 61 42 36 - www.acarts.be
+# Collection Outline (peut aussi venir de OUTLINE_COLLECTION_ID)
+outline_collection: ""
+# pdf/ua-1 pour un PDF accessible, pdf/a-3b pour l'archivage (optionnel)
+pdf_variant:

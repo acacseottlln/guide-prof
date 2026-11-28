@@ -1,0 +1,194 @@
+/* Guide du professeur — A5, charte Académie Acarts
+   Polices : « DIN 2014 » si présente dans fonts/, sinon Barlow (libre). */
+
+:root {
+  --magenta: #e5007e;
+  --indigo:  #2d2a83;
+  --bleu:    #1b64ae;
+  --jaune:   #ffe500;
+  --lavande: #9d9bd1;
+  --texte:   #1d1d1b;
+  --filet:   #b9b8de;
+  --cal-bleu:  #0097d8;
+  --cal-vert:  #00927f;
+  --cal-clair: #dcefe2;
+  --cal-jaune: #fff200;
+}
+
+/* ------------------------------------------------------------------ pages */
+@page {
+  size: 148mm 210mm;
+  margin: 12mm 13mm 20mm 27mm;
+}
+@page :left {
+  margin-left: 27mm; margin-right: 13mm;
+  @left-middle  { content: element(sidebar); width: 27mm; }
+  @bottom-left-corner { content: counter(page); font: italic 20pt "C059", "Century Schoolbook L", serif;
+                        color: var(--lavande); text-align: center; vertical-align: middle; }
+}
+@page :right {
+  margin-left: 13mm; margin-right: 27mm;
+  @right-middle { content: element(sidebar); width: 27mm; }
+  @bottom-right-corner { content: counter(page); font: italic 20pt "C059", "Century Schoolbook L", serif;
+                         color: var(--lavande); text-align: center; vertical-align: middle; }
+}
+@page cover { margin: 0; @left-middle { content: none } @right-middle { content: none }
+              @bottom-left-corner { content: none } @bottom-right-corner { content: none } }
+@page :first { margin: 0; }
+
+/* Titre vertical dans la marge extérieure */
+.sidebar {
+  position: running(sidebar);
+  font: 200 27pt "DIN 2014", "Barlow", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .02em;
+  color: var(--lavande);
+  white-space: nowrap;
+  width: 180mm;
+  margin-left: -76.5mm;   /* centre la boîte de 180mm dans la marge de 27mm */
+  text-align: center;
+  transform: rotate(-90deg);
+}
+
+/* ----------------------------------------------------------------- texte */
+html { font-family: "DIN 2014", "Barlow", sans-serif; font-size: 9.4pt; color: var(--texte); }
+body { margin: 0; line-height: 1.38; }
+p { margin: 0 0 2.4mm; text-align: justify; hyphens: auto; }
+strong { font-weight: 600; }
+a { color: inherit; text-decoration: none; }
+mark { background: var(--jaune); }
+
+.chapter { break-before: page; }
+
+h1.band {
+  display: inline-block;
+  margin: 0 0 3mm;
+  padding: .2mm 1.6mm 0;
+  background: var(--magenta);
+  color: #fff;
+  font: 600 18pt/1.15 "Fira Sans Condensed", "Barlow Condensed", sans-serif;
+  text-transform: uppercase;
+}
+h2 {
+  position: relative;
+  margin: 3mm 0 2.5mm;
+  font: italic 400 12.5pt/1.2 "DIN 2014", "Barlow", sans-serif;
+  color: var(--bleu);
+  break-after: avoid;
+}
+h2::before {
+  content: ""; position: absolute;
+  left: -7mm; top: 2.3mm; width: 5mm; height: 1.1mm;
+  background: var(--jaune);
+}
+h3 {
+  margin: 4mm 0 1.6mm;
+  font: italic 400 10.5pt/1.2 "DIN 2014", "Barlow", sans-serif;
+  color: var(--bleu);
+  break-after: avoid;
+}
+h4 { margin: 3mm 0 1mm; font-size: 9.4pt; font-weight: 600; break-after: avoid; }
+
+p.contact, li.contact {
+  margin: 1.5mm 0 3mm 20mm;
+  text-align: left;
+  font-weight: 600; font-style: italic;
+  color: #3f3c9a;
+}
+blockquote {
+  margin: 0 0 2.4mm; padding: 0;
+  font-size: 8pt; font-style: italic;
+}
+blockquote p { text-align: justify; }
+
+ul, ol { margin: 0 0 2.4mm; padding-left: 0; }
+ul { list-style: none; }
+ul > li { padding-left: 3mm; text-indent: -3mm; }
+ul > li::before { content: "− "; }
+ol { padding-left: 5mm; }
+li { margin-bottom: .6mm; }
+li p { margin: 0; }
+
+.notice { margin: 3mm 0; padding: 2mm 3mm; border-left: 1.2mm solid var(--jaune); background: #fffbd6; }
+.notice-warning { border-color: var(--magenta); background: #fde6f1; }
+.notice p:last-child { margin-bottom: 0; }
+
+img { max-width: 100%; }
+
+/* Tableaux : fiches contact / implantations */
+table { width: 100%; border-collapse: collapse; margin: 0 0 3mm; font-size: 8pt; line-height: 1.35; }
+th, td { vertical-align: top; text-align: left; padding: 1.6mm 2mm 2mm 0; }
+tr { border-bottom: .3mm solid #55555a; break-inside: avoid; }
+tbody tr:first-child { border-top: .3mm solid #55555a; }
+thead th { font-weight: 600; text-transform: uppercase; font-size: 7.5pt; color: var(--bleu); }
+td strong { font-size: 8.6pt; color: var(--bleu); }
+
+/* ------------------------------------------------------------- couverture */
+.cover { page: cover; position: relative; height: 210mm; }
+.cover .logo { position: absolute; left: 13mm; top: 9.5mm; width: 17mm; }
+.cover-bar { position: absolute; left: 14mm; top: 59mm; width: 5mm; height: 146mm; background: var(--magenta); }
+.cover-title {
+  position: absolute; left: 23.5mm; top: 52mm; margin: 0;
+  font: 400 52pt/.98 "DIN 2014", "Barlow", sans-serif; color: var(--indigo);
+}
+.cover-version { position: absolute; left: 24.5mm; top: 124mm; margin: 0; font-weight: 600; font-size: 10pt; }
+.cover-footer { position: absolute; left: 23.5mm; bottom: 6mm; margin: 0; font-size: 8pt; color: var(--indigo); text-align: left; }
+
+/* --------------------------------------------------- table des matières */
+.toc { break-before: page; }
+.toc-list, .toc-list ul { list-style: none; margin: 0; padding: 0; }
+.toc-list li::before { content: none; }
+.toc-list li { padding: 0; text-indent: 0; }
+.toc-ch > a {
+  display: block; margin-top: .9mm; padding-bottom: .2mm;
+  font-weight: 600; font-size: 9pt;
+  border-bottom: .35mm solid var(--filet);
+}
+.toc-ch > a::after { content: target-counter(attr(href url), page); float: right; }
+.toc-ch ul { margin: .5mm 0 0 5mm; }
+.toc-ch ul li { font-style: italic; font-size: 8pt; line-height: 1.26; }
+.toc-ch { break-inside: avoid; }
+
+/* ------------------------------------------------------------------ agenda */
+.agenda-wrap { margin-top: 1mm; }
+table.agenda {
+  table-layout: fixed; width: 100%;
+  border: .25mm solid #222; font: 500 4.6pt/1 "Barlow Condensed", "Barlow", sans-serif;
+  text-transform: uppercase; margin: 0;
+}
+table.agenda + table.agenda { break-before: page; margin-top: 6mm; }
+table.agenda tr { border: 0; break-inside: avoid; }
+table.agenda tbody tr:first-child { border-top: 0; }
+table.agenda th {
+  font: 500 6.5pt "Barlow", sans-serif; color: #000; text-transform: uppercase;
+  text-align: center; padding: .9mm 0; border: .25mm solid #222;
+}
+table.agenda td {
+  height: 4.75mm; padding: 0 .5mm; border: .2mm solid #222;
+  vertical-align: middle; text-align: center; color: #fff;
+}
+table.agenda td.num { width: 3.8mm; text-align: left; padding-left: .8mm; color: var(--indigo); font-weight: 600; }
+table.agenda td.sep { border-right: .4mm solid #222; }
+table.agenda .sam   { background: var(--cal-clair); }
+table.agenda .dim   { background: var(--cal-vert); }
+table.agenda .vac   { background: var(--cal-bleu); }
+table.agenda td.num.dim, table.agenda td.num.vac { color: var(--cal-jaune); }
+table.agenda td.label { color: var(--cal-jaune); }
+table.agenda td.admin { background: var(--magenta); color: #fff; }
+table.agenda td.event { background: var(--cal-jaune); color: var(--bleu); }
+table.agenda td.formation { background: var(--cal-clair); color: #1d1d1b; }
+table.agenda td.vide  { border: 0; background: none; }
+table.agenda colgroup col.num { width: 4mm; }
+
+/* --------------------------------------------------------- 4e de couverture */
+@page back { margin: 0; @left-middle { content: none } @right-middle { content: none }
+             @bottom-left-corner { content: none } @bottom-right-corner { content: none } }
+.back { page: back; break-before: left; position: relative; height: 210mm; }
+.back-logo { position: absolute; left: 54mm; top: 78mm; width: 40mm; }
+.back-text { position: absolute; left: 0; right: 0; bottom: 14mm; margin: 0;
+             text-align: center; font-size: 7.5pt; line-height: 1.5; color: var(--indigo); }
+del { text-decoration: line-through; }
+
+/* Pages blanches ajoutées pour la 4e de couverture : sans marge courante */
+@page :blank { @left-middle { content: none } @right-middle { content: none }
+               @bottom-left-corner { content: none } @bottom-right-corner { content: none } }

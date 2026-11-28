@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>{{ cfg.titre | default("Guide du professeur") }}</title>
+<meta name="author" content="{{ cfg.auteur | default('Académie Acarts') }}">
+<link rel="stylesheet" href="templates/style.css">
+</head>
+<body>
+
+{# ---------- Couverture ---------- #}
+<section class="cover">
+  <img class="logo" src="assets/logo.png" alt="Académie">
+  <div class="cover-bar"></div>
+  <h1 class="cover-title">{% for l in cfg.titre_lignes | default(["Guide", "du", "professeur"]) %}{{ l }}<br>{% endfor %}</h1>
+  <p class="cover-version">{{ cfg.version | default("") }}</p>
+  <p class="cover-footer">{{ cfg.pied_couverture | default("") | replace("\n", "<br>") }}</p>
+</section>
+
+{# ---------- Table des matières ---------- #}
+<section class="toc">
+  <div class="sidebar">TABLE DES MATIÈRES</div>
+  <h1 class="band">Table des matières</h1>
+  <ul class="toc-list">
+  {% for ch in chapters %}
+    <li class="toc-ch"><a href="#{{ ch.slug }}">{{ ch.title }}</a>
+      {% if ch.sections and not ch.is_agenda %}
+      <ul>{% for s in ch.sections %}<li><a href="#{{ s.id }}">{{ s.title }}</a></li>{% endfor %}</ul>
+      {% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+</section>
+
+{# ---------- Chapitres ---------- #}
+{% for ch in chapters %}
+<section class="chapter{% if ch.is_agenda %} chapter-agenda{% endif %}" id="{{ ch.slug }}">
+  <div class="sidebar" style="font-size: {{ ch.sidebar_pt }}pt">{{ ch.title | upper }}</div>
+  <h1 class="band">{{ ch.title }}</h1>
+  {{ ch.html }}
+</section>
+{% endfor %}
+
+{# ---------- 4e de couverture ---------- #}
+{% if cfg.quatrieme %}
+<section class="back">
+  <img class="back-logo" src="assets/logo.png" alt="Académie">
+  <p class="back-text">{{ cfg.quatrieme | replace("\n", "<br>") }}</p>
+</section>
+{% endif %}
+
+</body>
+</html>
