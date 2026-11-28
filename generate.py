@@ -181,11 +181,28 @@ def render_markdown(text: str, base_url: str | None, agendas: list[str]) -> str:
                  lambda m: agendas[int(m.group(1))], out)
     out = re.sub(r"<p>\s*(»|&raquo;)\s*", '<p class="contact">» ', out)
     out = re.sub(r"<li>\s*(»|&raquo;)\s*", '<li class="contact">» ', out)
+    # étapes rédigées « 1 - … » / « 2 – … » : alignées à gauche comme une liste
+    out = re.sub(r"<p>(?=\s*\d+\s*[-–—]\s)", '<p class="etape">', out)
+    out = protect_addresses(out)
     # tables sans en-tête (en-tête Outline vide)
     out = re.sub(r"<thead>\s*<tr>(\s*<th[^>]*>\s*</th>\s*)+</tr>\s*</thead>", "", out)
     if base_url:  # pièces jointes Outline en chemin relatif
         out = re.sub(r'src="(/[^"]+)"', lambda m: f'src="{urljoin(base_url, m.group(1))}"', out)
     return out
+
+
+ADDR_RE = re.compile(r"(?:https?://[^\s<]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)")
+
+
+def protect_addresses(html_text: str) -> str:
+    """Adresses e-mail et URL : jamais coupées ni césurées (texte hors balises uniquement)."""
+    parts = re.split(r"(<[^>]+>)", html_text)
+    for i, part in enumerate(parts):
+        if part and not part.startswith("<"):
+            parts[i] = ADDR_RE.sub(
+                lambda m: f'<span class="{"url" if "://" in m.group(0) else "adresse"}">'
+                          f'{m.group(0)}</span>', part)
+    return "".join(parts)
 
 
 def build_chapter(ch: dict, base_url: str | None) -> dict:

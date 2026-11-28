@@ -5,8 +5,10 @@
 # → https://guide.intra.acarts.be (LAN/VPN uniquement : lan-only hérité de l'entrypoint websecure)
 services:
   guide:
+    # Image construite localement depuis le dépôt, jamais téléchargée :
+    # pas de nom « image: » (Portainer tenterait un pull sur Docker Hub).
     build: .
-    image: acarts/guide-prof:latest
+    pull_policy: build
     restart: unless-stopped
     environment:
       OUTLINE_URL: ${OUTLINE_URL:-https://wiki.intra.acarts.be}

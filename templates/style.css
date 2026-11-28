@@ -114,6 +114,9 @@ li p { margin: 0; }
 /* Listes : alignées à gauche, sans justification ni césure */
 li, li p, td, td p { text-align: left; hyphens: manual; }
 p.contact + p.contact { margin-top: -1.5mm; }   /* contacts successifs groupés */
+p.etape { text-align: left; hyphens: manual; padding-left: 4mm; text-indent: -4mm; }
+.adresse { hyphens: none; white-space: nowrap; }   /* e-mails : jamais coupés */
+.url { hyphens: none; word-break: break-all; }      /* URL : coupées sans trait d'union */
 
 .notice { margin: 3mm 0; padding: 2mm 3mm; border-left: 1.2mm solid var(--jaune); background: #fffbd6; }
 .notice-warning { border-color: var(--magenta); background: #fde6f1; }
