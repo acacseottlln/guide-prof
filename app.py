@@ -11,12 +11,13 @@ import hashlib
 import json
 import logging
 import os
+import re
 import threading
 import time
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from flask import Flask, abort, render_template, send_file, send_from_directory
+from flask import Flask, abort, render_template, request, send_file, send_from_directory
 
 import generate
 
@@ -24,6 +25,7 @@ ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("DATA_DIR", "/data"))
 PDF = DATA / "guide.pdf"
 LIVRET = DATA / "livret.pdf"
+WEB = DATA / "web.json"
 META = DATA / "guide.json"
 FONTS = Path("/usr/share/fonts/truetype/guide")
 CHECK_EVERY = int(os.environ.get("OUTLINE_CHECK_SECONDS", "60"))
@@ -77,27 +79,33 @@ def read_meta() -> dict:
         return {}
 
 
+def fresh(meta: dict, stamp: str | None) -> bool:
+    return (PDF.exists() and WEB.exists() and meta.get("layout") == LAYOUT
+            and (stamp is None or meta.get("outline") == stamp))
+
+
 def ensure_pdf() -> dict:
     """Renvoie les métadonnées d'un PDF à jour (régénéré si nécessaire)."""
     stamp = outline_stamp()
     meta = read_meta()
-    if PDF.exists() and meta.get("layout") == LAYOUT and (stamp is None or meta.get("outline") == stamp):
+    if fresh(meta, stamp):
         return meta
     with _lock:
         meta = read_meta()  # un autre fil a pu régénérer entre-temps
-        if PDF.exists() and meta.get("layout") == LAYOUT and (stamp is None or meta.get("outline") == stamp):
+        if fresh(meta, stamp):
             return meta
         log.info("Régénération du PDF (Outline %s)", stamp)
         DATA.mkdir(parents=True, exist_ok=True)
         tmp = DATA / "guide.tmp.pdf"
         try:
-            n = generate.build_pdf("outline", tmp)
+            n = generate.build_pdf("outline", tmp, web_out=DATA / "web.tmp.json")
         except Exception:
             log.exception("Échec de la génération")
             if PDF.exists():
                 return meta
             raise
         tmp.replace(PDF)
+        (DATA / "web.tmp.json").replace(WEB)
         tmp_l = DATA / "livret.tmp.pdf"
         sheets = generate.make_booklet(PDF, tmp_l)
         tmp_l.replace(LIVRET)
@@ -146,6 +154,65 @@ def download():
         abort(503)
     return send_file(PDF, mimetype="application/pdf", as_attachment=True,
                      download_name=filename(), max_age=0)
+
+
+PHONE_RE = re.compile(r"(?<![\d/.,-])0\d{1,3}(?:[ ./]?\d{2,3}){2,4}(?![\d,])")
+
+
+def web_links(html_text: str) -> str:
+    """Version web : e-mails, URL et téléphones cliquables."""
+    html_text = re.sub(r'<span class="adresse">([^<]+)</span>',
+                       r'<a class="adresse" href="mailto:\1">\1</a>', html_text)
+    html_text = re.sub(r'<span class="url">([^<]+)</span>',
+                       r'<a class="url" href="\1" target="_blank" rel="noopener">\1</a>', html_text)
+    parts = re.split(r"(<[^>]+>)", html_text)
+    inside_a = False
+    for i, part in enumerate(parts):
+        if part.startswith("<a "):
+            inside_a = True
+        elif part == "</a>":
+            inside_a = False
+        elif part and not part.startswith("<") and not inside_a:
+            parts[i] = PHONE_RE.sub(
+                lambda m: f'<a class="tel" href="tel:+32{re.sub(r"\D", "", m.group(0))[1:]}">'
+                          f'{m.group(0)}</a>', part)
+    return "".join(parts)
+
+
+def upcoming(events: list[dict], today: dt.date, limit: int = 8) -> list[dict]:
+    out = []
+    for e in events:
+        if e["fin"] >= today.isoformat():
+            d1, d2 = dt.date.fromisoformat(e["debut"]), dt.date.fromisoformat(e["fin"])
+            out.append({**e, "quand": fr_span(d1, d2)})
+    return out[:limit]
+
+
+def fr_span(d1: dt.date, d2: dt.date) -> str:
+    jours = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]
+    mois = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août",
+            "sept.", "oct.", "nov.", "déc."]
+    one = lambda d: f"{jours[d.weekday()]} {d.day} {mois[d.month - 1]}"
+    return one(d1) if d1 == d2 else f"{one(d1)} → {one(d2)}"
+
+
+@app.get("/lire")
+def read_online():
+    cfg = generate.load_config()
+    try:
+        meta = ensure_pdf()
+    except Exception:
+        abort(503)
+    web = json.loads(WEB.read_text(encoding="utf-8"))
+    for ch in web["chapters"]:
+        ch["html"] = web_links(ch["html"])
+    try:   # ?au=AAAA-MM-JJ : aperçu des « prochaines dates » à une autre date
+        today = dt.date.fromisoformat(request.args.get("au", ""))
+    except ValueError:
+        today = dt.datetime.now(TZ).date()
+    return render_template("lire.html", cfg=cfg, meta=meta, chapters=web["chapters"],
+                           upcoming=upcoming(web["events"], today),
+                           updated=fr_date(meta.get("outline")), filename=filename())
 
 
 @app.get("/livret.pdf")

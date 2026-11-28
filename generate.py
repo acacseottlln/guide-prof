@@ -20,6 +20,7 @@ import argparse
 import calendar
 import datetime as dt
 import html
+import json
 import os
 import re
 import sys
@@ -160,7 +161,8 @@ def outline_cleanup(text: str) -> str:
 AGENDA_RE = re.compile(r"^```[\w-]*\s*\n(.*?)\n```\s*$", re.M | re.S)
 
 
-def render_markdown(text: str, base_url: str | None, agendas: list[str]) -> str:
+def render_markdown(text: str, base_url: str | None, agendas: list[str],
+                    agenda_data: list[dict] | None = None) -> str:
     def stash(m):
         try:
             data = yaml.safe_load(m.group(1))
@@ -169,6 +171,8 @@ def render_markdown(text: str, base_url: str | None, agendas: list[str]) -> str:
         if not (isinstance(data, dict) and "debut" in data):
             return m.group(0)          # bloc de code ordinaire
         agendas.append(render_agenda(data))
+        if agenda_data is not None:
+            agenda_data.append(data)
         return f"\n\nAGENDA-PLACEHOLDER-{len(agendas) - 1}\n\n"
     text = AGENDA_RE.sub(stash, text)
     text = outline_cleanup(text)
@@ -207,7 +211,8 @@ def protect_addresses(html_text: str) -> str:
 
 def build_chapter(ch: dict, base_url: str | None) -> dict:
     agendas: list[str] = []
-    parts = [render_markdown(shift_headings(ch["text"], 2), base_url, agendas)]
+    agenda_data: list[dict] = []
+    parts = [render_markdown(shift_headings(ch["text"], 2), base_url, agendas, agenda_data)]
     for child in ch.get("children", []):
         parts.append(f"<h2>{html.escape(child['title'])}</h2>")
         parts.append(render_markdown(shift_headings(child["text"], 3), base_url, agendas))
@@ -227,7 +232,8 @@ def build_chapter(ch: dict, base_url: str | None) -> dict:
     title = ch["title"].replace("'", "’")
     return {"title": title, "slug": slug, "html": body,
             "sidebar_pt": round(min(27, 27 * 27 / max(len(title), 1)), 1),
-            "sections": sections, "is_agenda": bool(agendas)}
+            "sections": sections, "is_agenda": bool(agendas),
+            "events": [e for d in agenda_data for e in agenda_events(d)]}
 
 
 # --------------------------------------------------------------------------- #
@@ -247,6 +253,28 @@ def _expand(key) -> list[dt.date]:
         a, b = (_d(x.strip()) for x in k.split(".."))
         return [a + dt.timedelta(n) for n in range((b - a).days + 1)]
     return [_d(k)]
+
+
+def agenda_events(cfg: dict) -> list[dict]:
+    """Évènements de l'agenda sous forme de liste (version web, « Prochaines dates »)."""
+    out = []
+    for v in cfg.get("vacances", []) or []:
+        out.append({"debut": _d(v["du"]).isoformat(), "fin": _d(v["au"]).isoformat(),
+                    "texte": v.get("libelle") or "Vacances", "type": "vacances"})
+    for k, lab in (cfg.get("feries") or {}).items():
+        days = _expand(k)
+        out.append({"debut": days[0].isoformat(), "fin": days[-1].isoformat(),
+                    "texte": lab, "type": "ferie"})
+    for k, vals in (cfg.get("jours") or {}).items():
+        days = _expand(k)
+        for v in ([vals] if isinstance(vals, str) else list(vals)):
+            if not v:
+                continue
+            kind = {"!": "admin", "+": "formation"}.get(v[0], "event")
+            out.append({"debut": days[0].isoformat(), "fin": days[-1].isoformat(),
+                        "texte": v.lstrip("!+").strip(), "type": kind})
+    out.sort(key=lambda e: (e["debut"], e["type"] != "admin"))
+    return out
 
 
 def render_agenda(cfg: dict) -> str:
@@ -365,8 +393,10 @@ def collection_id(cfg: dict) -> str:
 
 
 def build_pdf(source: str = "outline", out: str | Path = "out/guide_prof.pdf",
-              config: str | Path = ROOT / "guide.yaml", html_out: str | None = None) -> int:
-    """Génère le PDF ; renvoie le nombre de chapitres."""
+              config: str | Path = ROOT / "guide.yaml", html_out: str | None = None,
+              web_out: str | Path | None = None) -> int:
+    """Génère le PDF (et, si demandé, les données de la version web) ;
+    renvoie le nombre de chapitres."""
     cfg = load_config(config)
     fetcher, base_url = GuideFetcher(), None
     if source == "outline":
@@ -390,6 +420,11 @@ def build_pdf(source: str = "outline", out: str | Path = "out/guide_prof.pdf",
         cfg=cfg, chapters=chapters, generated=dt.date.today())
     if html_out:
         Path(html_out).write_text(doc_html, encoding="utf-8")
+    if web_out:
+        web = {"chapters": [{k: c[k] for k in ("title", "slug", "html", "sections", "is_agenda")}
+                            for c in chapters],
+               "events": [e for c in chapters for e in c["events"]]}
+        Path(web_out).write_text(json.dumps(web, ensure_ascii=False), encoding="utf-8")
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     HTML(string=doc_html, base_url=str(ROOT) + "/", url_fetcher=fetcher).write_pdf(
         str(out), pdf_variant=cfg.get("pdf_variant"))

@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide du professeur — lecture en ligne</title>
+<link rel="icon" href="/static/logo.png">
+<style>
+  @font-face { font-family: "Barlow"; font-weight: 400; src: url(/fonts/Barlow-Regular.ttf); }
+  @font-face { font-family: "Barlow"; font-weight: 400; font-style: italic; src: url(/fonts/Barlow-Italic.ttf); }
+  @font-face { font-family: "Barlow"; font-weight: 300; src: url(/fonts/Barlow-Light.ttf); }
+  @font-face { font-family: "Barlow"; font-weight: 600; src: url(/fonts/Barlow-SemiBold.ttf); }
+  @font-face { font-family: "Barlow"; font-weight: 600; font-style: italic; src: url(/fonts/Barlow-SemiBoldItalic.ttf); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 500; src: url(/fonts/BarlowCondensed-Medium.ttf); }
+  @font-face { font-family: "Fira Sans Condensed"; font-weight: 600; src: url(/fonts/FiraSansCondensed-SemiBold.ttf); }
+
+  :root {
+    --magenta: #e5007e; --indigo: #2d2a83; --bleu: #1b64ae; --jaune: #ffe500; --lavande: #9d9bd1;
+    --contact: #3f3c9a;
+    --bg: #f6f5fb; --card: #ffffff; --text: #1d1d1b; --muted: #6b6a80; --line: #e3e2f0;
+    --cal-bleu: #0097d8; --cal-vert: #00927f; --cal-clair: #dcefe2; --cal-jaune: #fff200;
+    --header-h: 64px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #15142b; --card: #1f1d3a; --text: #ecebf7; --muted: #a9a7c7; --line: #34315a;
+            --indigo: #b9b6ff; --bleu: #7fb6ff; --contact: #c3c0ff; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: calc(var(--header-h) + 16px); }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 400 17px/1.6 "Barlow", system-ui, sans-serif; }
+  a { color: var(--bleu); }
+
+  /* ---------- en-tête ---------- */
+  header {
+    position: sticky; top: 0; z-index: 10; height: var(--header-h);
+    display: flex; align-items: center; gap: 16px; padding: 0 20px;
+    background: var(--card); border-bottom: 1px solid var(--line);
+  }
+  header .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--indigo); }
+  header .brand img { height: 36px; }
+  header .brand b { font-weight: 600; font-size: 18px; white-space: nowrap; }
+  header .brand small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+  .search { flex: 1; max-width: 420px; margin-left: auto; position: relative; }
+  .search input {
+    width: 100%; padding: 9px 12px 9px 36px; border-radius: 9px; font: inherit; font-size: 15px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--text);
+  }
+  .search input:focus { outline: 2px solid var(--lavande); outline-offset: 1px; }
+  .search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+  .search output { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--muted); }
+  .dl { display: flex; gap: 8px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 9px;
+    background: var(--magenta); color: #fff; text-decoration: none; font-weight: 600; font-size: 15px; white-space: nowrap;
+  }
+  .btn.secondary { background: transparent; color: var(--magenta); border: 2px solid var(--magenta); padding: 6px 12px; }
+  .menu-btn { display: none; }
+
+  /* ---------- mise en page ---------- */
+  .layout { display: grid; grid-template-columns: 290px minmax(0, 1fr); max-width: 1220px; margin: 0 auto; }
+  nav.toc {
+    position: sticky; top: var(--header-h); align-self: start; height: calc(100vh - var(--header-h));
+    overflow-y: auto; padding: 24px 12px 40px 20px; font-size: 15px;
+  }
+  nav.toc ol { list-style: none; margin: 0; padding: 0; }
+  nav.toc > ol > li { margin-bottom: 2px; }
+  nav.toc a { display: block; padding: 4px 10px; border-radius: 7px; color: var(--text); text-decoration: none; }
+  nav.toc a:hover { background: var(--line); }
+  nav.toc a.active { background: var(--magenta); color: #fff; }
+  nav.toc ol ol { margin: 2px 0 8px 12px; border-left: 2px solid var(--line); }
+  nav.toc ol ol a { font-style: italic; color: var(--muted); padding: 2px 10px; font-size: 14px; }
+  nav.toc ol ol a.active { background: none; color: var(--magenta); font-weight: 600; }
+  nav.toc li.hidden { display: none; }
+  main { padding: 28px 32px 80px; min-width: 0; }
+
+  /* ---------- prochaines dates ---------- */
+  .upcoming { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px; margin-bottom: 28px; }
+  .upcoming h2 { margin: 0 0 10px; font: 600 18px "Barlow", sans-serif; color: var(--indigo); }
+  .upcoming h2::before { display: none; }
+  .upcoming ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .upcoming li { display: grid; grid-template-columns: 190px 1fr; gap: 12px; align-items: baseline; }
+  .upcoming .quand { color: var(--muted); font-size: 15px; }
+  .tag { display: inline-block; padding: 0 8px; border-radius: 5px; font-weight: 600; font-size: 15px; }
+  .tag.admin { background: var(--magenta); color: #fff; }
+  .tag.event { background: var(--cal-jaune); color: #1b64ae; }
+  .tag.formation { background: var(--cal-clair); color: #1d1d1b; }
+  .tag.vacances, .tag.ferie { background: var(--cal-bleu); color: #fff; }
+
+  /* ---------- contenu (charte du guide) ---------- */
+  section.chapter { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+                    padding: 26px 34px 20px; margin-bottom: 24px; }
+  section.chapter.hidden { display: none; }
+  h1.band {
+    display: inline-block; margin: 0 0 14px; padding: 2px 10px 0; background: var(--magenta); color: #fff;
+    font: 600 26px/1.2 "Fira Sans Condensed", "Barlow", sans-serif; text-transform: uppercase;
+  }
+  h1.band a { color: inherit; text-decoration: none; }
+  h2 { position: relative; margin: 26px 0 10px; font: italic 400 23px/1.25 "Barlow", sans-serif; color: var(--bleu); }
+  h2::before { content: ""; position: absolute; left: -26px; top: 13px; width: 18px; height: 4px; background: var(--jaune); }
+  h3 { margin: 20px 0 6px; font: italic 400 19px/1.3 "Barlow", sans-serif; color: var(--bleu); }
+  h4 { margin: 16px 0 4px; font-weight: 600; }
+  p { margin: 0 0 12px; }
+  strong { font-weight: 600; }
+  p.contact, li.contact { margin: 6px 0 12px; font-weight: 600; font-style: italic; color: var(--contact); }
+  p.contact + p.contact { margin-top: -6px; }
+  p.contact a, li.contact a { color: inherit; }
+  p.etape { padding-left: 1.3em; text-indent: -1.3em; }
+  blockquote { margin: 0 0 12px; font-size: 15px; font-style: italic; color: var(--muted); }
+  ul, ol { margin: 0 0 12px; padding-left: 0; }
+  section.chapter ul { list-style: none; }
+  section.chapter ul > li { padding-left: 1em; text-indent: -1em; }
+  section.chapter ul > li::before { content: "− "; }
+  section.chapter ol { padding-left: 1.4em; }
+  li { margin-bottom: 4px; }
+  .notice { margin: 14px 0; padding: 10px 14px; border-left: 5px solid var(--jaune); background: color-mix(in srgb, var(--jaune) 14%, var(--card)); border-radius: 0 8px 8px 0; }
+  .notice-warning { border-color: var(--magenta); background: color-mix(in srgb, var(--magenta) 10%, var(--card)); }
+  .notice p:last-child { margin-bottom: 0; }
+  del { opacity: .7; }
+  mark { background: var(--jaune); color: #1d1d1b; border-radius: 2px; }
+  mark.hit { background: #ffd24d; box-shadow: 0 0 0 2px #ffd24d; }
+  a.adresse, a.tel { font-weight: inherit; white-space: nowrap; }
+  a.url { word-break: break-all; }
+  .sidebar { display: none; }
+
+  /* tableaux (fiches contacts, implantations) */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 14px; font-size: 15px; line-height: 1.45; }
+  th, td { vertical-align: top; text-align: left; padding: 10px 14px 10px 0; }
+  tr { border-bottom: 1px solid var(--line); }
+  tbody tr:first-child { border-top: 1px solid var(--line); }
+  td strong { color: var(--bleu); }
+
+  /* agenda */
+  .agenda-wrap { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr)); gap: 18px; overflow-x: auto; }
+  table.agenda { table-layout: fixed; margin: 0; border: 1px solid #222; font: 500 11px/1.1 "Barlow Condensed", sans-serif; text-transform: uppercase; background: #fff; color: #1d1d1b; }
+  table.agenda tr { border: 0; }
+  table.agenda th { padding: 6px 0; text-align: center; border: 1px solid #222; font: 600 13px "Barlow", sans-serif; }
+  table.agenda td { height: 24px; padding: 0 3px; border: 1px solid #222; text-align: center; vertical-align: middle; color: #fff; }
+  table.agenda td.num { width: 26px; text-align: left; padding-left: 4px; color: #2d2a83; font-weight: 600; }
+  table.agenda td.sep { border-right-width: 2px; }
+  table.agenda .sam { background: var(--cal-clair); }
+  table.agenda .dim { background: var(--cal-vert); }
+  table.agenda .vac { background: var(--cal-bleu); }
+  table.agenda td.num.dim, table.agenda td.num.vac, table.agenda td.label { color: var(--cal-jaune); }
+  table.agenda td.admin { background: var(--magenta); color: #fff; }
+  table.agenda td.event { background: var(--cal-jaune); color: #1b64ae; }
+  table.agenda td.formation { background: var(--cal-clair); color: #1d1d1b; }
+  table.agenda td.vide { border: 0; background: none; }
+
+  .foot { color: var(--muted); font-size: 14px; text-align: center; margin-top: 30px; }
+  .empty { display: none; padding: 30px; text-align: center; color: var(--muted); }
+
+  /* ---------- mobile ---------- */
+  @media (max-width: 900px) {
+    :root { --header-h: 58px; }
+    header { gap: 10px; padding: 0 12px; }
+    header .brand small, .dl .label { display: none; }
+    .menu-btn { display: inline-flex; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--text); }
+    .layout { grid-template-columns: 1fr; }
+    nav.toc { position: fixed; inset: var(--header-h) auto 0 0; width: min(320px, 86vw); z-index: 9;
+              background: var(--card); border-right: 1px solid var(--line); transform: translateX(-100%);
+              transition: transform .2s; height: auto; }
+    body.menu-open nav.toc { transform: none; box-shadow: 0 0 0 100vmax rgba(0,0,0,.35); }
+    main { padding: 16px 12px 60px; }
+    section.chapter { padding: 18px 16px 10px; border-radius: 10px; }
+    h1.band { font-size: 21px; }
+    h2 { font-size: 20px; margin-left: 14px; }
+    h2::before { left: -16px; width: 10px; top: 11px; }
+    .upcoming li { grid-template-columns: 1fr; gap: 0; margin-bottom: 6px; }
+    .search { max-width: none; }
+    .btn { padding: 8px 10px; }
+  }
+  @media (max-width: 480px) { header .brand b { display: none; } }
+  @media print { header, nav.toc, .upcoming { display: none; } .layout { display: block; } }
+</style>
+</head>
+<body>
+<header>
+  <button class="menu-btn" type="button" aria-label="Sommaire" aria-expanded="false" aria-controls="toc">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  <a class="brand" href="/lire">
+    <img src="/static/logo.png" alt="Académie">
+    <span><b>Guide du professeur</b><small>{{ cfg.version | replace("Version ", "") }} · mis à jour le {{ updated }}</small></span>
+  </a>
+  <div class="search" role="search">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Rechercher (absence, Certimed, parking…)" autocomplete="off" aria-label="Rechercher dans le guide">
+    <output id="count" for="q"></output>
+  </div>
+  <div class="dl">
+    <a class="btn" href="/guide-du-professeur.pdf" download="{{ filename }}" title="Télécharger le PDF">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
+      <span class="label">PDF</span>
+    </a>
+    <a class="btn secondary" href="/" title="Livret à imprimer et autres options"><span class="label">Imprimer</span>
+      <svg class="icon-only" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
+    </a>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="toc" id="toc" aria-label="Sommaire">
+    <ol>
+    {% for ch in chapters %}
+      <li data-ch="{{ ch.slug }}"><a href="#{{ ch.slug }}">{{ ch.title }}</a>
+        {% if ch.sections and not ch.is_agenda %}
+        <ol>{% for s in ch.sections %}<li><a href="#{{ s.id }}">{{ s.title }}</a></li>{% endfor %}</ol>
+        {% endif %}
+      </li>
+    {% endfor %}
+    </ol>
+  </nav>
+
+  <main>
+    {% if upcoming %}
+    <aside class="upcoming" aria-labelledby="up-title">
+      <h2 id="up-title">Prochaines dates</h2>
+      <ul>
+      {% for e in upcoming %}
+        <li><span class="quand">{{ e.quand }}</span><span><span class="tag {{ e.type }}">{{ e.texte }}</span></span></li>
+      {% endfor %}
+      </ul>
+    </aside>
+    {% endif %}
+
+    {% for ch in chapters %}
+    <section class="chapter" id="{{ ch.slug }}" data-ch="{{ ch.slug }}">
+      <h1 class="band"><a href="#{{ ch.slug }}">{{ ch.title }}</a></h1>
+      {{ ch.html | safe }}
+    </section>
+    {% endfor %}
+    <p class="empty" id="empty">Aucun résultat.</p>
+    <p class="foot">Contenu issu du wiki de l'Académie · {{ meta.chapters }} chapitres · mis à jour le {{ updated }}</p>
+  </main>
+</div>
+
+<script>
+(() => {
+  // tableaux larges : défilement horizontal sur mobile
+  document.querySelectorAll("section.chapter table:not(.agenda)").forEach(t => {
+    const w = document.createElement("div"); w.className = "table-wrap";
+    t.replaceWith(w); w.appendChild(t);
+  });
+
+  // menu mobile
+  const btn = document.querySelector(".menu-btn");
+  const setMenu = open => { document.body.classList.toggle("menu-open", open); btn.setAttribute("aria-expanded", open); };
+  btn.addEventListener("click", () => setMenu(!document.body.classList.contains("menu-open")));
+  document.querySelectorAll("nav.toc a").forEach(a => a.addEventListener("click", () => setMenu(false)));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") setMenu(false); });
+
+  // sommaire : section courante
+  const links = new Map([...document.querySelectorAll("nav.toc a")].map(a => [a.hash.slice(1), a]));
+  const targets = [...document.querySelectorAll("section.chapter, section.chapter h2[id]")];
+  const spy = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (!en.isIntersecting) return;
+      const id = en.target.id;
+      const chId = en.target.closest("section.chapter").id;
+      links.forEach(a => a.classList.remove("active"));
+      links.get(chId)?.classList.add("active");
+      if (id !== chId) links.get(id)?.classList.add("active");
+    });
+  }, { rootMargin: "-20% 0px -70% 0px" });
+  targets.forEach(t => spy.observe(t));
+
+  // recherche plein texte (insensible aux accents et à la casse)
+  const fold = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const chapters = [...document.querySelectorAll("section.chapter")];
+  const q = document.getElementById("q"), count = document.getElementById("count");
+  const empty = document.getElementById("empty"), up = document.querySelector(".upcoming");
+  const clearMarks = () => document.querySelectorAll("mark.hit").forEach(m => m.replaceWith(...m.childNodes));
+  const highlight = (root, needle) => {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+    let hits = 0;
+    for (const node of nodes) {
+      const text = node.nodeValue, f = fold(text);
+      let i = f.indexOf(needle); if (i < 0) continue;
+      const frag = document.createDocumentFragment(); let last = 0;
+      while (i >= 0) {
+        frag.append(text.slice(last, i));
+        const m = document.createElement("mark"); m.className = "hit";
+        m.textContent = text.slice(i, i + needle.length); frag.append(m);
+        last = i + needle.length; hits++; i = f.indexOf(needle, last);
+      }
+      frag.append(text.slice(last)); node.replaceWith(frag);
+    }
+    return hits;
+  };
+  let timer;
+  const run = () => {
+    clearMarks(); document.body.normalize();
+    const needle = fold(q.value.trim());
+    if (needle.length < 2) {
+      chapters.forEach(c => c.classList.remove("hidden"));
+      document.querySelectorAll("nav.toc li[data-ch]").forEach(li => li.classList.remove("hidden"));
+      count.value = ""; empty.style.display = "none"; if (up) up.hidden = false; return;
+    }
+    let total = 0, shown = 0;
+    chapters.forEach(c => {
+      const hits = fold(c.textContent).includes(needle) ? highlight(c, needle) : 0;
+      c.classList.toggle("hidden", !hits);
+      document.querySelector(`nav.toc li[data-ch="${c.id}"]`)?.classList.toggle("hidden", !hits);
+      total += hits; if (hits) shown++;
+    });
+    count.value = total ? `${total} résultat${total > 1 ? "s" : ""}` : "";
+    empty.style.display = shown ? "none" : "block";
+    if (up) up.hidden = true;
+    document.querySelector("mark.hit")?.scrollIntoView({ block: "center" });
+  };
+  q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 200); });
+  q.addEventListener("keydown", e => { if (e.key === "Escape") { q.value = ""; run(); } });
+  document.addEventListener("keydown", e => {
+    if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); }
+  });
+})();
+</script>
+</body>
+</html>
