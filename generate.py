@@ -31,7 +31,9 @@ import markdown
 import requests
 import yaml
 from jinja2 import Environment, FileSystemLoader
-from weasyprint import HTML, default_url_fetcher
+from urllib.parse import unquote
+from weasyprint import HTML
+from weasyprint.urls import URLFetcher, URLFetcherResponse
 
 ROOT = Path(__file__).resolve().parent
 
@@ -77,19 +79,37 @@ class Outline:
         return {"title": doc["title"], "text": doc["text"],
                 "children": [self._flatten(c) for c in node.get("children", [])]}
 
-    def url_fetcher(self):
-        host = urlparse(self.base).netloc
-        token = self.s.headers["Authorization"]
+    def url_fetcher(self) -> "GuideFetcher":
+        return GuideFetcher(self)
 
-        def fetch(url, *a, **kw):
-            if urlparse(url).netloc == host:
-                r = self.s.get(url, timeout=30, allow_redirects=True,
-                               headers={"Authorization": token})
-                r.raise_for_status()
-                return {"string": r.content,
-                        "mime_type": r.headers.get("Content-Type", "").split(";")[0]}
-            return default_url_fetcher(url, *a, **kw)
-        return fetch
+
+class GuideFetcher(URLFetcher):
+    """Récupération des ressources du PDF.
+
+    - fichiers locaux : uniquement ceux du projet (gabarit, CSS, logo) ;
+    - pièces jointes Outline : avec le jeton, via la session authentifiée
+      (requests retire l'en-tête Authorization si une redirection change d'hôte) ;
+    - autres URL http(s)/data : sans jeton.
+    """
+
+    def __init__(self, outline: "Outline | None" = None):
+        super().__init__(timeout=30, allowed_protocols={"file", "http", "https", "data"})
+        self.outline = outline
+        self.outline_host = urlparse(outline.base).netloc if outline else None
+
+    def fetch(self, url, headers=None):
+        parsed = urlparse(url)
+        if parsed.scheme == "file":
+            path = Path(unquote(parsed.path)).resolve()
+            if not path.is_relative_to(ROOT):
+                raise ValueError(f"Fichier local hors du projet refusé : {path}")
+        elif self.outline and parsed.netloc == self.outline_host:
+            r = self.outline.s.get(url, timeout=30, allow_redirects=True)
+            r.raise_for_status()
+            return URLFetcherResponse(r.url, r.content,
+                                      {"Content-Type": r.headers.get("Content-Type", "")},
+                                      r.status_code)
+        return super().fetch(url, headers)
 
 
 def chapters_from_dir(path: Path) -> list[dict]:
@@ -331,7 +351,7 @@ def build_pdf(source: str = "outline", out: str | Path = "out/guide_prof.pdf",
               config: str | Path = ROOT / "guide.yaml", html_out: str | None = None) -> int:
     """Génère le PDF ; renvoie le nombre de chapitres."""
     cfg = load_config(config)
-    fetcher, base_url = default_url_fetcher, None
+    fetcher, base_url = GuideFetcher(), None
     if source == "outline":
         ol = outline_client()
         coll = collection_id(cfg)

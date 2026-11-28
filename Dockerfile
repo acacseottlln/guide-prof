@@ -37,4 +37,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=60s \
 
 # 1 processus (verrou de génération partagé), plusieurs fils ; génération ≈ 10 s
 CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "1", "--threads", "4", \
-     "--timeout", "180", "--access-logfile", "-", "app:app"]
+     "--timeout", "180", "--access-logfile", "-", "--no-control-socket", "app:app"]
