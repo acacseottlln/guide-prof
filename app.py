@@ -23,6 +23,7 @@ import generate
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("DATA_DIR", "/data"))
 PDF = DATA / "guide.pdf"
+LIVRET = DATA / "livret.pdf"
 META = DATA / "guide.json"
 FONTS = Path("/usr/share/fonts/truetype/guide")
 CHECK_EVERY = int(os.environ.get("OUTLINE_CHECK_SECONDS", "60"))
@@ -97,9 +98,12 @@ def ensure_pdf() -> dict:
                 return meta
             raise
         tmp.replace(PDF)
+        tmp_l = DATA / "livret.tmp.pdf"
+        sheets = generate.make_booklet(PDF, tmp_l)
+        tmp_l.replace(LIVRET)
         meta = {"outline": stamp, "layout": LAYOUT, "chapters": n,
                 "generated": dt.datetime.now(TZ).isoformat(timespec="seconds"),
-                "size": PDF.stat().st_size}
+                "size": PDF.stat().st_size, "sheets": sheets}
         META.write_text(json.dumps(meta))
         return meta
 
@@ -142,6 +146,20 @@ def download():
         abort(503)
     return send_file(PDF, mimetype="application/pdf", as_attachment=True,
                      download_name=filename(), max_age=0)
+
+
+@app.get("/livret.pdf")
+def booklet():
+    try:
+        ensure_pdf()
+    except Exception:
+        abort(503)
+    if not LIVRET.exists():          # cache créé avant l'ajout du livret
+        with _lock:
+            if not LIVRET.exists():
+                generate.make_booklet(PDF, LIVRET)
+    return send_file(LIVRET, mimetype="application/pdf", as_attachment=True,
+                     download_name=filename().replace(".pdf", "-livret-A4.pdf"), max_age=0)
 
 
 @app.get("/apercu.pdf")

@@ -396,6 +396,47 @@ def build_pdf(source: str = "outline", out: str | Path = "out/guide_prof.pdf",
     return len(chapters)
 
 
+def booklet_order(n: int) -> list[tuple[int, int]]:
+    """Ordre d'imposition piqûre à cheval : (gauche, droite) pour chaque face,
+    recto puis verso de chaque feuille. n doit être un multiple de 4."""
+    faces = []
+    for s in range(n // 4):
+        faces.append((n - 1 - 2 * s, 2 * s))          # recto
+        faces.append((2 * s + 1, n - 2 - 2 * s))      # verso
+    return faces
+
+
+def make_booklet(src: str | Path, dst: str | Path) -> int:
+    """Livret : pages A5 imposées 2 par face sur A4 paysage.
+
+    Des pages blanches sont ajoutées avant la 4e de couverture pour atteindre un
+    multiple de 4. Impression recto verso, retournement sur le bord court, 100 %.
+    Renvoie le nombre de feuilles A4.
+    """
+    from pypdf import PageObject, PdfReader, PdfWriter, Transformation
+
+    pages = list(PdfReader(str(src)).pages)
+    w = float(pages[0].mediabox.width)
+    h = float(pages[0].mediabox.height)
+    blanks = (-len(pages)) % 4
+    seq: list = pages[:-1] + [None] * blanks + pages[-1:]   # 4e de couverture en dernier
+
+    a4w = 297 / 25.4 * 72                       # A4 paysage exact, pages A5 centrées
+    margin = max(0.0, (a4w - 2 * w) / 2)
+    writer = PdfWriter()
+    for left, right in booklet_order(len(seq)):
+        sheet = PageObject.create_blank_page(width=max(a4w, 2 * w), height=h)
+        for idx, dx in ((left, margin), (right, margin + w)):
+            if seq[idx] is not None:
+                sheet.merge_transformed_page(seq[idx], Transformation().translate(tx=dx, ty=0))
+        writer.add_page(sheet)
+    writer.add_metadata({"/Title": "Guide du professeur — livret A4"})
+    Path(dst).parent.mkdir(parents=True, exist_ok=True)
+    with open(dst, "wb") as f:
+        writer.write(f)
+    return len(seq) // 4
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -403,12 +444,16 @@ def main():
     ap.add_argument("--config", default=str(ROOT / "guide.yaml"))
     ap.add_argument("--out", default="out/guide_prof.pdf")
     ap.add_argument("--html", help="écrire aussi le HTML intermédiaire (débogage)")
+    ap.add_argument("--livret", help="écrire aussi la version livret A4 (ex. out/guide_livret.pdf)")
     args = ap.parse_args()
     try:
         n = build_pdf(args.source, args.out, args.config, args.html)
     except (ConfigError, OutlineError) as e:
         sys.exit(str(e))
     print(f"PDF généré : {args.out} ({n} chapitres)")
+    if args.livret:
+        sheets = make_booklet(args.out, args.livret)
+        print(f"Livret généré : {args.livret} ({sheets} feuilles A4 recto verso)")
 
 
 if __name__ == "__main__":

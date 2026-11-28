@@ -54,6 +54,12 @@
   a.btn:hover { filter: brightness(1.08); }
   a.btn:focus-visible { outline: 3px solid var(--lavande); outline-offset: 2px; }
   a.link { color: var(--indigo); align-self: center; }
+  a.btn.secondary { background: transparent; color: var(--magenta); border: 2px solid var(--magenta); padding: 10px 18px; }
+  details.print { border-top: 1px solid var(--line); padding-top: 14px; }
+  details.print summary { cursor: pointer; font-weight: 600; color: var(--indigo); }
+  details.print p, details.print ol { margin: 10px 0; font-size: 15px; }
+  details.print ol { padding-left: 20px; }
+  details.print li { margin-bottom: 4px; }
   .note { color: var(--muted); font-size: 14px; margin: 0; }
   .error { color: var(--magenta); font-weight: 600; margin: 0; }
   @media (max-width: 600px) {
@@ -87,6 +93,20 @@
       </a>
       <a class="link" href="/apercu.pdf" target="_blank" rel="noopener">Ouvrir dans le navigateur</a>
     </div>
+    <details class="print">
+      <summary>Version livret pour impression</summary>
+      <p>Les pages A5 sont placées deux par deux sur des feuilles A4, dans l'ordre d'un livret
+        {%- if meta.sheets %} ({{ meta.sheets }} feuilles){% endif %}.</p>
+      <ol>
+        <li>Imprimer en <strong>recto verso</strong>, <strong>retournement sur le bord court</strong>.</li>
+        <li>Taille réelle (<strong>100 %</strong>), sans « Ajuster à la page ».</li>
+        <li>Plier la pile en deux, agrafer au milieu.</li>
+      </ol>
+      <a class="btn secondary" href="/livret.pdf">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
+        Télécharger le livret A4
+      </a>
+    </details>
     <p class="note">Le PDF est toujours généré à partir de la dernière version publiée dans le wiki.</p>
   </div>
 </main>

@@ -27,16 +27,23 @@ Cache : volume nommé `guide-data` (régénérable, pas de sauvegarde).
 | `/` | page de téléchargement |
 | `/guide-du-professeur.pdf` | téléchargement (nom : `Guide-du-professeur-<version>.pdf`) |
 | `/apercu.pdf` | ouverture dans le navigateur |
+| `/livret.pdf` | livret A4 pour impression (pages A5 imposées 2 par face, piqûre à cheval) |
 | `/healthz` | supervision |
 
 La page n'a pas d'authentification : le guide contient des numéros de téléphone
 du personnel, ne pas l'exposer sur Internet (pas de route `public` / Cloudflare).
 
+## Livret
+
+Impression recto verso, **retournement sur le bord court**, taille réelle (100 %), puis
+pliage et agrafage au milieu. Des pages blanches sont ajoutées avant la 4e de couverture
+pour atteindre un multiple de 4 pages.
+
 ## Outils en ligne de commande
 
 | Commande | Rôle |
 |---|---|
-| `./generer.sh` | génère `out/guide_prof.pdf` depuis Outline |
+| `./generer.sh` | génère `out/guide_prof.pdf` et le livret `out/guide_livret.pdf` depuis Outline |
 | `./generer.sh exemple` | test hors ligne avec `exemple/` |
 | `sync_outline.py --dir contenu [--dry-run]` | pousse les fichiers `contenu/*.md` dans la collection (mise à jour, création, ordre ; ne supprime rien) |
 | `import_outline.py --dir contenu` | crée une nouvelle collection privée (une seule fois) |

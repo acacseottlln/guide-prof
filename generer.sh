@@ -12,6 +12,7 @@ if [[ "${1:-}" == "exemple" ]]; then
 else
   [[ -f .env ]] || { echo "Fichier .env manquant (voir .env.example)"; exit 1; }
   docker run --rm --env-file .env -v "$PWD/out:/out" --entrypoint python acarts/guide-prof generate.py \
-    --source outline --out /out/guide_prof.pdf
+    --source outline --out /out/guide_prof.pdf --livret /out/guide_livret.pdf
 fi
 echo "→ $PWD/out/guide_prof.pdf"
+[[ -f out/guide_livret.pdf ]] && echo "→ $PWD/out/guide_livret.pdf (livret A4)"
