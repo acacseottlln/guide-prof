@@ -33,6 +33,7 @@ import requests
 import yaml
 from jinja2 import Environment, FileSystemLoader
 from urllib.parse import unquote
+from zoneinfo import ZoneInfo
 from weasyprint import HTML
 from weasyprint.urls import URLFetcher, URLFetcherResponse
 
@@ -72,12 +73,12 @@ class Outline:
             doc = self.call("documents.info", id=node["id"])
             children = [self._flatten(c) for c in node.get("children", [])]
             out.append({"title": doc["title"], "text": doc["text"],
-                        "children": children})
+                        "updatedAt": doc.get("updatedAt"), "children": children})
         return out
 
     def _flatten(self, node) -> dict:
         doc = self.call("documents.info", id=node["id"])
-        return {"title": doc["title"], "text": doc["text"],
+        return {"title": doc["title"], "text": doc["text"], "updatedAt": doc.get("updatedAt"),
                 "children": [self._flatten(c) for c in node.get("children", [])]}
 
     def url_fetcher(self) -> "GuideFetcher":
@@ -120,7 +121,8 @@ def chapters_from_dir(path: Path) -> list[dict]:
         m = re.match(r"#\s+(.+)\n", text)
         title = m.group(1).strip() if m else f.stem
         body = text[m.end():] if m else text
-        out.append({"title": title, "text": body, "children": []})
+        mtime = dt.datetime.fromtimestamp(f.stat().st_mtime, dt.timezone.utc).isoformat()
+        out.append({"title": title, "text": body, "updatedAt": mtime, "children": []})
     return out
 
 
@@ -233,7 +235,8 @@ def build_chapter(ch: dict, base_url: str | None) -> dict:
     return {"title": title, "slug": slug, "html": body,
             "sidebar_pt": round(min(27, 27 * 27 / max(len(title), 1)), 1),
             "sections": sections, "is_agenda": bool(agendas),
-            "events": [e for d in agenda_data for e in agenda_events(d)]}
+            "events": [e for d in agenda_data for e in agenda_events(d)],
+            "annee": annee_scolaire(agenda_data[0]) if agenda_data else None}
 
 
 # --------------------------------------------------------------------------- #
@@ -392,9 +395,38 @@ def collection_id(cfg: dict) -> str:
     return coll
 
 
+def annee_scolaire(agenda: dict) -> str:
+    """« 2026/2027 » d'après le premier mois de l'agenda (août 2026 → 2026/2027)."""
+    y, m = (int(x) for x in str(agenda["debut"]).split("-")[:2])
+    debut = y if m >= 8 else y - 1
+    return f"{debut}/{debut + 1}"
+
+
+def _dates_modif(raw: list[dict]):
+    for c in raw:
+        if c.get("updatedAt"):
+            yield c["updatedAt"]
+        yield from _dates_modif(c.get("children", []))
+
+
+def calcul_version(cfg: dict, raw: list[dict], chapters: list[dict]) -> dict:
+    """Version affichée, calculée (plus de valeur codée en dur) :
+    « Version <année scolaire de l'agenda> – mise à jour du <dernière modification> ».
+    guide.yaml peut forcer « annee_scolaire » ou toute la « version »."""
+    annee = cfg.get("annee_scolaire") or next((c["annee"] for c in chapters if c.get("annee")), None)
+    dates = sorted(_dates_modif(raw))
+    maj = None
+    if dates:
+        d = dt.datetime.fromisoformat(dates[-1].replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Brussels"))
+        maj = d.strftime("%d/%m/%Y")
+    label = cfg.get("version") or " – ".join(
+        x for x in (f"Version {annee}" if annee else None, f"mise à jour du {maj}" if maj else None) if x)
+    return {"label": label, "annee": annee, "maj": maj}
+
+
 def build_pdf(source: str = "outline", out: str | Path = "out/guide_prof.pdf",
               config: str | Path = ROOT / "guide.yaml", html_out: str | None = None,
-              web_out: str | Path | None = None) -> int:
+              web_out: str | Path | None = None, info: dict | None = None) -> int:
     """Génère le PDF (et, si demandé, les données de la version web) ;
     renvoie le nombre de chapitres."""
     cfg = load_config(config)
@@ -415,6 +447,10 @@ def build_pdf(source: str = "outline", out: str | Path = "out/guide_prof.pdf",
         raise ConfigError("source doit valoir « outline » ou « dir:<chemin> »")
 
     chapters = [build_chapter(c, base_url) for c in raw]
+    version = calcul_version(cfg, raw, chapters)
+    cfg["version"] = version["label"]
+    if info is not None:
+        info.update(version)
     env = Environment(loader=FileSystemLoader(ROOT / "templates"), autoescape=False)
     doc_html = env.get_template("guide.html.j2").render(
         cfg=cfg, chapters=chapters, generated=dt.date.today())

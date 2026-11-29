@@ -82,7 +82,7 @@ def read_meta() -> dict:
 
 
 def fresh(meta: dict, stamp: str | None) -> bool:
-    return (PDF.exists() and WEB.exists() and meta.get("layout") == LAYOUT
+    return (PDF.exists() and WEB.exists() and "version" in meta and meta.get("layout") == LAYOUT
             and (stamp is None or meta.get("outline") == stamp))
 
 
@@ -100,7 +100,8 @@ def ensure_pdf() -> dict:
         DATA.mkdir(parents=True, exist_ok=True)
         tmp = DATA / "guide.tmp.pdf"
         try:
-            n = generate.build_pdf("outline", tmp, web_out=DATA / "web.tmp.json")
+            info: dict = {}
+            n = generate.build_pdf("outline", tmp, web_out=DATA / "web.tmp.json", info=info)
         except Exception:
             log.exception("Échec de la génération")
             if PDF.exists():
@@ -113,7 +114,8 @@ def ensure_pdf() -> dict:
         tmp_l.replace(LIVRET)
         meta = {"outline": stamp, "layout": LAYOUT, "chapters": n,
                 "generated": dt.datetime.now(TZ).isoformat(timespec="seconds"),
-                "size": PDF.stat().st_size, "sheets": sheets}
+                "size": PDF.stat().st_size, "sheets": sheets,
+                "version": info.get("label"), "annee": info.get("annee"), "maj": info.get("maj")}
         META.write_text(json.dumps(meta))
         return meta
 
@@ -128,9 +130,9 @@ def fr_date(iso: str | None) -> str:
 
 
 def filename() -> str:
-    version = str(generate.load_config().get("version", "")).replace("Version", "").strip()
-    safe = "".join(ch if ch.isalnum() else "-" for ch in version)
-    safe = "-".join(filter(None, safe.split("-")))          # « 2025/2026 - 3 » → 2025-2026-3
+    """Nom du fichier téléchargé, d'après l'année scolaire de l'agenda (ex. 2026-2027)."""
+    annee = str(read_meta().get("annee") or "")
+    safe = "-".join(filter(None, re.split(r"[^0-9A-Za-z]+", annee)))
     return f"Guide-du-professeur-{safe}.pdf" if safe else "Guide-du-professeur.pdf"
 
 

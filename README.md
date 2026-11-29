@@ -56,7 +56,7 @@ Les scripts Python tournent dans l'image, par exemple :
 docker run --rm --env-file .env -v "$PWD/contenu:/app/contenu:ro" --entrypoint python acarts/guide-prof sync_outline.py --dir contenu --dry-run
 ```
 
-Couverture (titre, version, 4e de couverture) : `guide.yaml`. Une modification de
+Couverture (titre, 4e de couverture) : `guide.yaml`. La version est **calculée** : année scolaire de l’agenda + date de dernière modification dans Outline (forçable dans `guide.yaml`). Une modification de
 `guide.yaml`, du gabarit ou du CSS force une régénération après reconstruction de l'image.
 
 ## Conventions de rédaction dans Outline
