@@ -23,11 +23,8 @@
   <h1 class="band">Table des matières</h1>
   <ul class="toc-list">
   {% for ch in chapters %}
-    <li class="toc-ch"><a href="#{{ ch.slug }}">{{ ch.title }}</a>
-      {% if ch.sections and not ch.is_agenda %}
-      <ul>{% for s in ch.sections %}<li><a href="#{{ s.id }}">{{ s.title }}</a></li>{% endfor %}</ul>
-      {% endif %}
-    </li>
+    {# Chapitres seuls : les sous-titres rallongeaient la recherche d'une information #}
+    <li class="toc-ch"><a href="#{{ ch.slug }}">{{ ch.title }}</a></li>
   {% endfor %}
   </ul>
 </section>

@@ -149,8 +149,8 @@ td strong { font-size: 8.6pt; color: var(--bleu); }
 .toc-list li::before { content: none; }
 .toc-list li { padding: 0; text-indent: 0; }
 .toc-ch > a {
-  display: block; margin-top: .9mm; padding-bottom: .2mm;
-  font-weight: 600; font-size: 9pt;
+  display: block; margin-top: 2.2mm; padding-bottom: .6mm;
+  font-weight: 600; font-size: 10pt;
   border-bottom: .35mm solid var(--filet);
 }
 .toc-ch > a::after { content: target-counter(attr(href url), page); float: right; }
