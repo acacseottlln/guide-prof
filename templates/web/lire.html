@@ -56,6 +56,8 @@
   }
   .btn.secondary { background: transparent; color: var(--magenta); border: 2px solid var(--magenta); padding: 6px 12px; }
   .menu-btn { display: none; }
+  a.user { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; font-size: 14px; white-space: nowrap; }
+  a.user:hover { color: var(--magenta); }
   details.livret { position: relative; }
   details.livret summary { list-style: none; cursor: pointer; }
   details.livret summary::-webkit-details-marker { display: none; }
@@ -200,6 +202,12 @@
     <input id="q" type="search" placeholder="Rechercher (absence, Certimed, parking…)" autocomplete="off" aria-label="Rechercher dans le guide">
     <output id="count" for="q"></output>
   </div>
+  {% if user %}
+  <a class="user" href="/auth/logout" title="Connecté : {{ user.email }} — se déconnecter">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+    <span class="label">Déconnexion</span>
+  </a>
+  {% endif %}
   <div class="dl">
     <a class="btn" href="/guide-du-professeur.pdf" download="{{ filename }}" title="Télécharger le PDF">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>

@@ -22,7 +22,7 @@ RUN fc-cache -f
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY app.py generate.py import_outline.py sync_outline.py guide.yaml ./
+COPY app.py auth.py generate.py import_outline.py sync_outline.py guide.yaml ./
 COPY templates/ templates/
 COPY assets/ assets/
 COPY exemple/ exemple/

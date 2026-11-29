@@ -20,6 +20,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, abort, redirect, render_template, request, send_file, send_from_directory
 
 import generate
+from auth import init_auth, utilisateur
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("DATA_DIR", "/data"))
@@ -37,6 +38,7 @@ for noisy in ("fontTools", "weasyprint"):
     logging.getLogger(noisy).setLevel(logging.WARNING)
 
 app = Flask(__name__, template_folder=str(ROOT / "templates" / "web"), static_folder=None)
+init_auth(app)   # connexion Microsoft obligatoire hors LAN (voir auth.py)
 _lock = threading.Lock()
 _last_check = {"at": 0.0, "stamp": None}
 
@@ -207,7 +209,7 @@ def read_online():
         today = dt.date.fromisoformat(request.args.get("au", ""))
     except ValueError:
         today = dt.datetime.now(TZ).date()
-    return render_template("lire.html", cfg=cfg, meta=meta, chapters=web["chapters"],
+    return render_template("lire.html", cfg=cfg, meta=meta, chapters=web["chapters"], user=utilisateur(),
                            upcoming=upcoming(web["events"], today),
                            updated=fr_date(meta.get("outline")), filename=filename(),
                            livret_name=filename().replace(".pdf", "-livret-A4.pdf"))

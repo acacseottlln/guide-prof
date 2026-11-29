@@ -4,7 +4,7 @@
 #         ./generer.sh exemple    → depuis le dossier exemple/
 set -euo pipefail
 cd "$(dirname "$0")"
-docker build -q -t acarts/guide-prof . >/dev/null
+docker build -q --platform linux/amd64 -t acarts/guide-prof . >/dev/null
 mkdir -p out
 if [[ "${1:-}" == "exemple" ]]; then
   docker run --rm -v "$PWD/out:/out" --entrypoint python acarts/guide-prof generate.py \

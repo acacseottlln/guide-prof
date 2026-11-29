@@ -59,3 +59,39 @@ conteneur Outline, si les deux stacks partagent le réseau `traefik`.
 ## Retour arrière
 
 Portainer → stack `guide-prof` → **Stop** (ou *Delete*). Aucun autre service n'en dépend.
+
+## Accès Internet : guide-prof.acarts.be
+
+Le guide est publié via le tunnel Cloudflare existant (`acarts-boulez`), sur le modèle de
+`sign.acarts.be`. Outline n'est pas exposé. **Connexion Microsoft obligatoire** : comptes
+@acarts.be de l'organisation, élèves (`…eleve@acarts.be`) exclus. Le LAN
+(`guide.intra.acarts.be`) reste sans connexion. Détails : `acanet/docs/api/guide-prof-v1.md` §2.
+
+1. **Entra ID → Inscriptions d'applications → Nouvelle inscription** « Guide du professeur »
+   - Comptes de cet annuaire organisationnel uniquement
+   - URI de redirection (Web) : `https://guide-prof.acarts.be/auth/callback`
+   - Authentification → URL de déconnexion du canal frontal : `https://guide-prof.acarts.be/`
+   - Certificats et secrets → nouveau secret client (noter sa date d'expiration)
+   - Autorisations : `openid`, `profile`, `email` (Microsoft Graph, déléguées) — consentement administrateur
+2. **Portainer → stack guide-prof → Environment variables** :
+
+   | Variable | Valeur |
+   |---|---|
+   | `GUIDE_PUBLIC_HOST` | `guide-prof.acarts.be` |
+   | `ENTRA_TENANT_ID` | ID de l'annuaire (tenant) |
+   | `ENTRA_CLIENT_ID` | ID d'application (client) |
+   | `ENTRA_CLIENT_SECRET` | valeur du secret client |
+   | `SESSION_SECRET` | `openssl rand -hex 32` |
+
+   puis **Pull and redeploy**. Tant que ces variables manquent, l'accès public répond 503.
+3. **boulez, cloudflared** : ajouter à la configuration déployée la route
+   (`infra-intra/proxy/cloudflared/config.yml`) :
+   ```yaml
+   - hostname: guide-prof.acarts.be
+     service: http://traefik:9080
+   ```
+   puis `cloudflared tunnel route dns acarts-boulez guide-prof.acarts.be` et redémarrer cloudflared.
+4. **Contrôles** (depuis la 4G, hors VPN) :
+   - `https://guide-prof.acarts.be/` → page de connexion Microsoft ;
+   - compte prof → le guide ; compte `.eleve@` → « Accès réservé au personnel » ;
+   - `https://guide.intra.acarts.be/` (LAN) → toujours sans connexion.

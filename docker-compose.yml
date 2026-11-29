@@ -4,6 +4,9 @@ services:
   guide:
     build: .
     image: acarts/guide-prof
+    # Même architecture que boulez : les versions récentes de « cryptography »
+    # plantent (Illegal instruction) dans la VM Docker ARM du Mac.
+    platform: linux/amd64
     restart: unless-stopped
     env_file: .env
     ports: ["8088:8000"]

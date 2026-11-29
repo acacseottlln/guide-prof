@@ -30,8 +30,10 @@ Cache : volume nommé `guide-data` (régénérable, pas de sauvegarde).
 | `/livret.pdf` | livret A4 pour impression (pages A5 imposées 2 par face, piqûre à cheval) |
 | `/healthz` | supervision |
 
-La page n'a pas d'authentification : le guide contient des numéros de téléphone
-du personnel, ne pas l'exposer sur Internet (pas de route `public` / Cloudflare).
+**Accès** : sans connexion sur le LAN/VPN (`guide.intra.acarts.be`) ; sur Internet
+(`guide-prof.acarts.be`, tunnel Cloudflare) connexion Microsoft obligatoire, comptes
+@acarts.be hors élèves (`auth.py`, voir [DEPLOIEMENT.md](DEPLOIEMENT.md)). Tests :
+`python -m pytest tests` (dépendances : `requirements-dev.txt`).
 
 ## Livret
 

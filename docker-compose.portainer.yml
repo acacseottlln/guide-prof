@@ -1,8 +1,15 @@
 # Serveur boulez — stack Portainer « guide-prof » (type Repository, comme « signature »)
 #   Compose path : docker-compose.portainer.yml
 #   Variables de stack : OUTLINE_URL, OUTLINE_TOKEN, OUTLINE_COLLECTION_ID
-#                        (facultatif) GUIDE_HOST, TRAEFIK_NETWORK
-# → https://guide.intra.acarts.be (LAN/VPN uniquement : lan-only hérité de l'entrypoint websecure)
+#     Accès Internet (facultatif tant que le tunnel n'est pas ouvert) :
+#       GUIDE_PUBLIC_HOST (guide-prof.acarts.be), ENTRA_TENANT_ID, ENTRA_CLIENT_ID,
+#       ENTRA_CLIENT_SECRET, SESSION_SECRET (openssl rand -hex 32)
+#     (facultatif) GUIDE_HOST, TRAEFIK_NETWORK, TRAEFIK_PUBLIC_ENTRYPOINT
+#
+# → https://guide.intra.acarts.be  : LAN/VPN, sans connexion (lan-only hérité de websecure)
+# → https://guide-prof.acarts.be   : Internet via le tunnel Cloudflare, connexion Microsoft
+#   obligatoire (@acarts.be, élèves exclus). Sans GUIDE_PUBLIC_HOST, le nom .invalid ne
+#   correspond à rien ; sans ENTRA_*, l'accès public répond 503 (jamais ouvert par défaut).
 services:
   guide:
     # Image construite localement depuis le dépôt, jamais téléchargée :
@@ -14,6 +21,13 @@ services:
       OUTLINE_URL: ${OUTLINE_URL:-https://wiki.intra.acarts.be}
       OUTLINE_TOKEN: ${OUTLINE_TOKEN:?OUTLINE_TOKEN requis}
       OUTLINE_COLLECTION_ID: ${OUTLINE_COLLECTION_ID:?OUTLINE_COLLECTION_ID requis}
+      # Connexion Microsoft (accès Internet)
+      GUIDE_PUBLIC_URL: https://${GUIDE_PUBLIC_HOST:-guide-prof.invalid}
+      AUTH_EXEMPT_HOSTS: ${GUIDE_HOST:-guide.intra.acarts.be}
+      ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:-}
+      ENTRA_CLIENT_ID: ${ENTRA_CLIENT_ID:-}
+      ENTRA_CLIENT_SECRET: ${ENTRA_CLIENT_SECRET:-}
+      SESSION_SECRET: ${SESSION_SECRET:-}
     volumes:
       # Cache du PDF uniquement (régénérable) : volume nommé, pas de sauvegarde nécessaire,
       # pas de dossier à créer en root sur l'hôte.
@@ -26,9 +40,20 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=${TRAEFIK_NETWORK:-traefik}
+      - traefik.http.services.guide-prof.loadbalancer.server.port=8000
+
+      # LAN / VPN : sans connexion
       - traefik.http.routers.guide-prof.rule=Host(`${GUIDE_HOST:-guide.intra.acarts.be}`)
       - traefik.http.routers.guide-prof.entrypoints=websecure
-      - traefik.http.services.guide-prof.loadbalancer.server.port=8000
+      - traefik.http.routers.guide-prof.service=guide-prof
+
+      # Internet (cloudflared → entrypoint public, tunnel-only hérité) : l'en-tête
+      # X-Guide-Acces force la connexion Microsoft dans l'application, quel que soit l'hôte.
+      - traefik.http.routers.guide-prof-public.rule=Host(`${GUIDE_PUBLIC_HOST:-guide-prof.invalid}`)
+      - traefik.http.routers.guide-prof-public.entrypoints=${TRAEFIK_PUBLIC_ENTRYPOINT:-public}
+      - traefik.http.routers.guide-prof-public.service=guide-prof
+      - traefik.http.routers.guide-prof-public.middlewares=guide-prof-public
+      - traefik.http.middlewares.guide-prof-public.headers.customrequestheaders.X-Guide-Acces=public
 
 volumes:
   guide-data:
